@@ -1,0 +1,278 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Ladoo Fight</title>
+
+<style>
+body {
+  margin:0;
+  text-align:center;
+  font-family:Arial,sans-serif;
+  color:white;
+  background:linear-gradient(135deg,#25123b,#49205c);
+}
+h1 {
+  color:#ffcf35;
+  font-size:32px;
+  text-shadow:2px 3px #a94b16;
+}
+.subtitle {color:#ffe7a0;font-size:18px}
+canvas {
+  width:95%;
+  max-width:850px;
+  background:linear-gradient(#82d8ff,#fff0b4);
+  border:5px solid #ffc52e;
+  border-radius:18px;
+}
+button {
+  padding:13px 18px;
+  margin:5px;
+  border:0;
+  border-radius:13px;
+  font-size:17px;
+  font-weight:bold;
+  cursor:pointer;
+  background:#ffca36;
+}
+.attack {background:#ff703d;color:white}
+#message {
+  color:#ffe45c;
+  font-size:22px;
+  font-weight:bold;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🟡 HAPPY LADOO FIGHT 🟠</h1>
+<p class="subtitle">YELLOW LADOO VS ORANGE LADOO</p>
+
+<canvas id="game" width="850" height="450"></canvas>
+
+<p id="message">Fight Begins! 🥊</p>
+
+<div>
+<button id="left">⬅️ LEFT</button>
+<button id="right">RIGHT ➡️</button>
+<button id="jump">⬆️ JUMP</button>
+<button class="attack" onclick="attack()">👊 ATTACK</button>
+</div>
+
+<button onclick="restart()">🔄 PLAY AGAIN</button>
+
+<p>Keyboard: A/D or Arrow Keys | W = Jump | Space = Attack</p>
+
+<script>
+const canvas=document.getElementById("game");
+const ctx=canvas.getContext("2d");
+const message=document.getElementById("message");
+
+let keys={left:false,right:false,jump:false};
+let over=false;
+
+function createLadoo(x,color){
+ return {
+  x:x,y:340,vx:0,vy:0,
+  color:color,hp:100,
+  ground:true,cooldown:0
+ };
+}
+
+let yellow,orange;
+
+function restart(){
+ yellow=createLadoo(180,"#ffca25");
+ orange=createLadoo(670,"#ff8125");
+ over=false;
+ message.textContent="Fight Begins! 🥊";
+}
+restart();
+
+function drawLadoo(p){
+ ctx.save();
+ ctx.translate(p.x,p.y);
+
+ ctx.fillStyle="rgba(0,0,0,.2)";
+ ctx.beginPath();
+ ctx.ellipse(0,38,43,10,0,0,Math.PI*2);
+ ctx.fill();
+
+ let g=ctx.createRadialGradient(-15,-18,3,0,0,45);
+ g.addColorStop(0,"#fff0a0");
+ g.addColorStop(.5,p.color);
+ g.addColorStop(1,"#ad5111");
+
+ ctx.fillStyle=g;
+ ctx.beginPath();
+ ctx.arc(0,0,40,0,Math.PI*2);
+ ctx.fill();
+
+ // Realistic boondi texture
+ for(let i=0;i<35;i++){
+  let a=i*2.4;
+  let r=12+(i%5)*5;
+  ctx.fillStyle="rgba(100,45,5,.30)";
+  ctx.beginPath();
+  ctx.arc(Math.cos(a)*r,Math.sin(a)*r,2.5,0,Math.PI*2);
+  ctx.fill();
+ }
+
+ // Cute eyes
+ ctx.fillStyle="#392016";
+ ctx.beginPath();
+ ctx.arc(-13,-7,4,0,Math.PI*2);
+ ctx.arc(13,-7,4,0,Math.PI*2);
+ ctx.fill();
+
+ // Smile
+ ctx.strokeStyle="#392016";
+ ctx.lineWidth=3;
+ ctx.beginPath();
+ ctx.arc(0,3,12,.15,Math.PI-.15);
+ ctx.stroke();
+
+ ctx.restore();
+}
+
+function drawBar(x,y,p,color,label){
+ ctx.fillStyle="white";
+ ctx.font="bold 17px Arial";
+ ctx.fillText(label,x,y-5);
+
+ ctx.fillStyle="#333";
+ ctx.fillRect(x,y,210,18);
+
+ ctx.fillStyle=color;
+ ctx.fillRect(x,y,210*Math.max(0,p.hp)/100,18);
+
+ ctx.strokeStyle="white";
+ ctx.strokeRect(x,y,210,18);
+}
+
+function attack(){
+ if(over || yellow.cooldown>0)return;
+
+ yellow.cooldown=35;
+
+ if(Math.abs(yellow.x-orange.x)<125){
+  orange.hp-=12;
+  orange.vx=yellow.x<orange.x?9:-9;
+ }
+}
+
+function update(){
+ if(over)return;
+
+ if(keys.left)yellow.vx=-4;
+ else if(keys.right)yellow.vx=4;
+ else yellow.vx*=.8;
+
+ if(keys.jump && yellow.ground){
+  yellow.vy=-12;
+  yellow.ground=false;
+ }
+
+ if(yellow.cooldown>0)yellow.cooldown--;
+
+ // Orange Ladoo AI
+ let distance=yellow.x-orange.x;
+
+ orange.vx=distance>65?-2.2:
+            distance< -65?2.2:0;
+
+ if(Math.abs(distance)<95 && orange.cooldown<=0){
+  orange.cooldown=65;
+  yellow.hp-=5;
+  yellow.vx=distance<0?-6:6;
+ }
+
+ if(orange.cooldown>0)orange.cooldown--;
+
+ [yellow,orange].forEach(p=>{
+  p.x+=p.vx;
+  p.y+=p.vy;
+  p.vy+=.55;
+
+  if(p.y>=340){
+   p.y=340;
+   p.vy=0;
+   p.ground=true;
+  }
+
+  p.x=Math.max(45,Math.min(805,p.x));
+ });
+
+ if(yellow.hp<=0 || orange.hp<=0){
+  over=true;
+  message.textContent=yellow.hp<=0?
+   "🏆 ORANGE LADOO WINS!":
+   "🏆 YELLOW LADOO WINS!";
+ }
+}
+
+function draw(){
+ ctx.clearRect(0,0,850,450);
+
+ ctx.fillStyle="#fff1c7";
+ ctx.fillRect(0,385,850,65);
+
+ ctx.fillStyle="#d79b4b";
+ ctx.fillRect(0,410,850,40);
+
+ drawBar(25,30,yellow,"#ffca25","YELLOW LADOO");
+ drawBar(615,30,orange,"#ff8125","ORANGE LADOO");
+
+ ctx.fillStyle="#302039";
+ ctx.font="bold 26px Arial";
+ ctx.fillText("VS",400,35);
+
+ drawLadoo(yellow);
+ drawLadoo(orange);
+}
+
+function loop(){
+ update();
+ draw();
+ requestAnimationFrame(loop);
+}
+loop();
+
+// Keyboard controls
+document.addEventListener("keydown",e=>{
+ if(["ArrowLeft","ArrowRight","ArrowUp"," "].includes(e.key))
+ e.preventDefault();
+
+ if(e.key==="a"||e.key==="ArrowLeft")keys.left=true;
+ if(e.key==="d"||e.key==="ArrowRight")keys.right=true;
+ if(e.key==="w"||e.key==="ArrowUp")keys.jump=true;
+ if(e.code==="Space")attack();
+});
+
+document.addEventListener("keyup",e=>{
+ if(e.key==="a"||e.key==="ArrowLeft")keys.left=false;
+ if(e.key==="d"||e.key==="ArrowRight")keys.right=false;
+ if(e.key==="w"||e.key==="ArrowUp")keys.jump=false;
+});
+
+// Touch and mouse buttons
+function holdButton(id,key){
+ const el=document.getElementById(id);
+ el.addEventListener("pointerdown",e=>{
+  e.preventDefault();
+  keys[key]=true;
+ });
+ ["pointerup","pointerleave","pointercancel"].forEach(event=>{
+  el.addEventListener(event,()=>keys[key]=false);
+ });
+}
+
+holdButton("left","left");
+holdButton("right","right");
+holdButton("jump","jump");
+</script>
+</body>
+</html>
